@@ -389,3 +389,155 @@ flowchart LR
 - Системные требования: `srs/system-requirements.md`
 - Мокапы: `srs/img/mockup-*.png`
 - Трассировка требований: таблица в `srs/system-requirements.md`
+
+### 014-use-case
+
+- **ID:** 014-use-case
+- **Title:** Диаграмма вариантов использования
+- **Viewpoint:** Context
+- **Реализует требования:** SYS-FUNC-001…014
+- **Решения:** ADR-0006
+
+```plantuml
+@startuml UseCaseDiagram
+title Диаграмма вариантов использования (Use Case Diagram)
+left to right direction
+skinparam packageStyle rectangle
+
+actor "Игрок" as Player
+actor "Система уведомлений" as Notif
+
+rectangle "MyPet" {
+  usecase "Кликнуть по питомцу" as UC_Click
+  usecase "Покормить питомца" as UC_Feed
+  usecase "Поиграть с питомцем" as UC_Play
+  usecase "Уложить спать" as UC_Sleep
+  usecase "Вылечить питомца" as UC_Heal
+  usecase "Купить предмет" as UC_Shop
+  usecase "Сохранить прогресс" as UC_Save
+  usecase "Загрузить прогресс" as UC_Load
+  usecase "Получить Golden Pet" as UC_Golden
+  usecase "Получить напоминание" as UC_Notify
+}
+
+Player --> UC_Click
+Player --> UC_Feed
+Player --> UC_Play
+Player --> UC_Sleep
+Player --> UC_Heal
+Player --> UC_Shop
+Player --> UC_Save
+Player --> UC_Load
+Player --> UC_Golden
+Notif --> UC_Notify
+
+UC_Notify .> UC_Load : <<include>>
+UC_Feed .> UC_Shop : <<extend>>
+UC_Heal .> UC_Shop : <<extend>>
+@enduml
+Диаграмма показывает актёров (Игрок, Система уведомлений) и прецеденты (клик, кормление, игра, сон, лечение, магазин, сохранение, загрузка, Golden Pet, напоминание). Описания актёров и прецедентов — в docs/design/use-case-descriptions.md.
+
+015-activity
+ID: 015-activity
+
+Title: Диаграмма активности — сценарий «Покормить питомца»
+
+Viewpoint: Interaction
+
+Реализует требования: SYS-FUNC-004
+
+Решения: ADR-0006
+
+plantuml
+@startuml ActivityDiagram
+title Диаграмма активности (Activity Diagram) — сценарий «Покормить питомца»
+start
+:Открыть главный экран;
+:Нажать кнопку «Покормить»;
+
+if (В инвентаре есть еда?) then (да)
+  :Выбрать еду из инвентаря;
+else (нет)
+  :Открыть магазин;
+  if (Хватает монет?) then (да)
+    :Купить еду;
+    :Добавить еду в инвентарь;
+  else (нет)
+    :Показать сообщение «Не хватает монет»;
+    stop
+  endif
+endif
+
+if (Игрок подтвердил кормление?) then (да)
+  :Списать еду из инвентаря;
+  :Увеличить шкалу сытости (hunger -= food.satiety);
+  :Обновить UI (шкалы, счётчик еды);
+  :Запустить автосохранение PetRepository.save(pet);
+else (нет)
+  :Отменить действие;
+endif
+stop
+@enduml
+Диаграмма показывает основной поток кормления и альтернативы: покупку еды при её отсутствии, отказ при нехватке монет, отмену подтверждения. В конце — автосохранение.
+
+016-state
+ID: 016-state
+
+Title: Диаграмма состояний — жизненный цикл питомца
+
+Viewpoint: State dynamics
+
+Реализует требования: SYS-FUNC-003, SYS-FUNC-007
+
+Решения: ADR-0006
+
+plantuml
+@startuml StateMachineDiagram
+title Диаграмма состояний (State Machine Diagram) — жизненный цикл питомца
+[*] --> Healthy : создание питомца
+
+state Healthy {
+  [*] --> Normal
+  Normal --> Hungry : голод = 0
+  Hungry --> Normal : покормили
+}
+
+Healthy --> Sleeping : «Спать»
+Sleeping --> Healthy : энергия восстановлена
+Healthy --> Sick : здоровье < 20
+Sick --> Healthy : вылечили
+Sick --> Dead : здоровье = 0 и не лечили
+Dead --> [*]
+@enduml
+Диаграмма показывает состояния питомца (Healthy с внутренними Normal/Hungry, Sleeping, Sick, Dead) и переходы между ними.
+
+017-sequence
+ID: 017-sequence
+
+Title: Диаграмма последовательности — сценарий «Клик по питомцу»
+
+Viewpoint: Interaction
+
+Реализует требования: SYS-FUNC-002, SYS-FUNC-008
+
+Решения: ADR-0006
+
+plantuml
+@startuml SequenceDiagram
+title Диаграмма последовательности (Sequence Diagram) — сценарий «Клик по питомцу»
+actor "Игрок" as P
+participant "MainScreen\n(UI)" as UI
+participant "PetService\n(domain)" as S
+participant "Pet\n(domain)" as Pet
+participant "PetRepository\n(data)" as Repo
+
+P -> UI : тап по питомцу
+UI -> S : click()
+S -> Pet : click()
+Pet -> Pet : coins += clickPower
+Pet --> S : новое состояние (coins, hunger, ...)
+S -> Repo : save(pet)
+Repo --> S : ok
+S --> UI : notifyListeners()
+UI --> P : обновление счётчика монет и шкал
+@enduml
