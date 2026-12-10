@@ -1,0 +1,42 @@
+@startuml UseCaseDiagram
+title Диаграмма прецедентов (Use Case Diagram)
+left to right direction
+skinparam packageStyle rectangle
+
+actor "Игрок" as Player
+actor "Система уведомлений" as Notif
+
+rectangle "MyPet" {
+  usecase "Кликнуть по питомцу" as UC_Click
+  usecase "Покормить питомца" as UC_Feed
+  usecase "Поиграть с питомцем" as UC_Play
+  usecase "Уложить спать" as UC_Sleep
+  usecase "Вылечить питомца" as UC_Heal
+  usecase "Купить предмет" as UC_Shop
+  usecase "Сохранить прогресс" as UC_Save
+  usecase "Загрузить прогресс" as UC_Load
+  usecase "Получить Golden Pet" as UC_Golden
+  usecase "Получить напоминание" as UC_Notify
+}
+
+Player --> UC_Click
+Player --> UC_Feed
+Player --> UC_Play
+Player --> UC_Sleep
+Player --> UC_Heal
+Player --> UC_Shop
+Player --> UC_Save
+Player --> UC_Load
+Player --> UC_Golden
+
+Notif --> UC_Notify
+UC_Notify .> UC_Load : <<include>>
+
+UC_Feed .> UC_Shop : <<extend>>
+UC_Heal .> UC_Shop : <<extend>>
+
+note right of UC_Golden
+  Срабатывает случайно
+  при клике
+end note
+@enduml

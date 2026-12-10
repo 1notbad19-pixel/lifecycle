@@ -1,0 +1,19 @@
+@startuml StateMachineDiagram
+title Диаграмма состояний: жизненный цикл питомца
+[*] --> Healthy : создание питомца
+
+state Healthy {
+  [*] --> Normal
+  Normal --> Hungry : голод = 0
+  Hungry --> Normal : покормили
+}
+
+Healthy --> Sleeping : «Спать»
+Sleeping --> Healthy : энергия восстановлена
+
+Healthy --> Sick : здоровье < 20
+Sick --> Healthy : вылечили
+Sick --> Dead : здоровье = 0 и не лечили
+
+Dead --> [*]
+@enduml

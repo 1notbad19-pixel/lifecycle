@@ -1,0 +1,23 @@
+@startuml SequenceDiagram
+title Диаграмма последовательности (Sequence Diagram) — сценарий «Клик по питомцу»
+actor "Игрок" as P
+participant "MainScreen\n(UI)" as UI
+participant "PetService\n(domain)" as S
+participant "Pet\n(domain)" as Pet
+participant "PetRepository\n(data)" as Repo
+
+P -> UI : тап по питомцу
+UI -> S : click()
+S -> Pet : click()
+Pet -> Pet : coins += clickPower
+Pet --> S : новое состояние (coins, hunger, ...)
+S -> Repo : save(pet)
+Repo --> S : ok
+S --> UI : notifyListeners()
+UI --> P : обновление счётчика монет и шкал
+
+destroy Repo
+destroy Pet
+destroy S
+destroy UI
+@enduml
