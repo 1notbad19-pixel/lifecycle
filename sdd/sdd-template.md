@@ -370,26 +370,6 @@ flowchart LR
 | Таймеры | 2 (`tick`, автосохранение) |
 | Запуск | ≤ 2 с |
 
----
-
-## 4. Решения
-
-| ID | Название | Статус |
-|---|---|---|
-| ADR-0001 | Flutter + Dart для кроссплатформенного мобильного клиента | accepted |
-| ADR-0002 | Локальное сохранение JSON в SharedPreferences | accepted |
-| ADR-0003 | Изоляция игровой логики в domain-слое | accepted |
-| ADR-0004 | Таймеры деградации шкал через Timer.periodic | accepted |
-| ADR-0005 | Экономика: цена улучшения ×1.15 за уровень | accepted |
-
----
-
-## 5. Приложения
-
-- Системные требования: `srs/system-requirements.md`
-- Мокапы: `srs/img/mockup-*.png`
-- Трассировка требований: таблица в `srs/system-requirements.md`
-
 ### 014-use-case
 
 - **ID:** 014-use-case
@@ -435,6 +415,7 @@ UC_Notify .> UC_Load : <<include>>
 UC_Feed .> UC_Shop : <<extend>>
 UC_Heal .> UC_Shop : <<extend>>
 @enduml
+```
 Диаграмма показывает актёров (Игрок, Система уведомлений) и прецеденты (клик, кормление, игра, сон, лечение, магазин, сохранение, загрузка, Golden Pet, напоминание). Описания актёров и прецедентов — в docs/design/use-case-descriptions.md.
 
 015-activity
@@ -448,7 +429,7 @@ Viewpoint: Interaction
 
 Решения: ADR-0006
 
-plantuml
+```plantuml
 @startuml ActivityDiagram
 title Диаграмма активности (Activity Diagram) — сценарий «Покормить питомца»
 start
@@ -478,6 +459,7 @@ else (нет)
 endif
 stop
 @enduml
+```
 Диаграмма показывает основной поток кормления и альтернативы: покупку еды при её отсутствии, отказ при нехватке монет, отмену подтверждения. В конце — автосохранение.
 
 016-state
@@ -491,7 +473,7 @@ Viewpoint: State dynamics
 
 Решения: ADR-0006
 
-plantuml
+```plantuml
 @startuml StateMachineDiagram
 title Диаграмма состояний (State Machine Diagram) — жизненный цикл питомца
 [*] --> Healthy : создание питомца
@@ -509,6 +491,7 @@ Sick --> Healthy : вылечили
 Sick --> Dead : здоровье = 0 и не лечили
 Dead --> [*]
 @enduml
+```
 Диаграмма показывает состояния питомца (Healthy с внутренними Normal/Hungry, Sleeping, Sick, Dead) и переходы между ними.
 
 017-sequence
@@ -522,7 +505,7 @@ Viewpoint: Interaction
 
 Решения: ADR-0006
 
-plantuml
+```plantuml
 @startuml SequenceDiagram
 title Диаграмма последовательности (Sequence Diagram) — сценарий «Клик по питомцу»
 actor "Игрок" as P
@@ -540,4 +523,216 @@ S -> Repo : save(pet)
 Repo --> S : ok
 S --> UI : notifyListeners()
 UI --> P : обновление счётчика монет и шкал
+
+destroy Repo
+destroy Pet
+destroy S
+destroy UI
 @enduml
+
+### 018-class
+
+- **ID:** 018-class
+- **Title:** Диаграмма классов — доменная модель
+- **Viewpoint:** Logical
+- **Реализует требования:** SYS-FUNC-001…014, SYS-NFR-006
+- **Решения:** ADR-0007
+
+```plantuml
+@startuml ClassDiagram
+title Диаграмма классов «MyPet»
+skinparam linetype ortho
+skinparam classAttributeIconSize 0
+hide empty members
+
+class Pet {
+  name: String
+  hunger: int
+  happiness: int
+  energy: int
+  health: int
+  coins: double
+  totalClicks: int
+  click(): double
+  tick(seconds: int): void
+  getClickPower(): double
+}
+
+class PetState {
+  <<enumeration>>
+  HEALTHY
+  HUNGRY
+  SLEEPING
+  SICK
+  DEAD
+}
+
+class PetService {
+  feed(food: Food): Result
+  play(): Result
+  sleep(): Result
+  heal(medicine: Medicine): Result
+}
+
+class EconomyService {
+  buyUpgrade(level: int): Result
+  getUpgradeCost(level: int): double
+}
+
+class GoldenPetService {
+  spawnProbability: double
+  maybeSpawn(): GoldenPet
+}
+
+class Food {
+  name: String
+  price: double
+  satiety: int
+}
+
+class Medicine {
+  name: String
+  price: double
+  healAmount: int
+}
+
+interface PetRepository {
+  save(pet: Pet): void
+  load(): Pet
+}
+
+class SharedPreferencesRepository {
+  save(pet: Pet): void
+  load(): Pet
+}
+
+Pet *-- PetState
+PetService --> Pet
+EconomyService --> Pet
+GoldenPetService --> Pet
+PetService ..> Food
+PetService ..> Medicine
+PetService ..> PetRepository
+SharedPreferencesRepository ..|> PetRepository
+@enduml
+```
+Диаграмма показывает доменные классы (Pet, PetService, EconomyService, GoldenPetService), перечисление PetState, интерфейс PetRepository и его реализацию SharedPreferencesRepository. Связи: композиция (Pet *-- PetState), ассоциация (сервисы → Pet), зависимость (сервисы → Food, Medicine, PetRepository), реализация (SharedPreferencesRepository ..|> PetRepository).
+
+019-component
+ID: 019-component
+
+Title: Диаграмма компонентов — слои приложения
+
+Viewpoint: Composition
+
+Реализует требования: SYS-NFR-006, SYS-NFR-008
+
+Решения: ADR-0007
+
+```plantuml
+@startuml ComponentDiagram
+title Диаграмма компонентов — слои MyPet
+skinparam linetype ortho
+skinparam componentStyle uml2
+
+package "lib/presentation" {
+  [MainScreen]
+  [ShopScreen]
+  [StatsScreen]
+}
+
+package "lib/services" {
+  [GameTimer]
+  [SoundPlayer]
+  [NotificationService]
+}
+
+package "lib/domain" {
+  [Pet]
+  [PetService]
+  [EconomyService]
+  [GoldenPetService]
+}
+
+package "lib/data" {
+  [PetRepository]
+  [SharedPreferencesRepository]
+}
+
+[MainScreen] --> [PetService] : вызывает
+[MainScreen] --> [GameTimer] : использует
+[ShopScreen] --> [EconomyService] : вызывает
+[StatsScreen] --> [Pet] : читает
+[PetService] --> [Pet] : изменяет
+[EconomyService] --> [Pet] : изменяет
+[GoldenPetService] --> [Pet] : изменяет
+[PetService] --> [PetRepository] : сохраняет
+[PetRepository] <|.. [SharedPreferencesRepository] : реализует
+[GameTimer] --> [Pet] : обновляет
+[SoundPlayer] --> [PetService] : озвучивает
+@enduml
+```
+Диаграмма показывает четыре слоя (presentation, services, domain, data) и зависимости между ними. domain не зависит от Flutter и от presentation.
+
+020-deployment
+ID: 020-deployment
+
+Title: Диаграмма развёртывания
+
+Viewpoint: Deployment
+
+Реализует требования: SYS-NFR-001, SYS-NFR-005
+
+Решения: ADR-0007
+
+```plantuml
+@startuml DeploymentDiagram
+title Диаграмма развёртывания — MyPet
+skinparam linetype ortho
+
+node "Устройство игрока (Android/iOS)" {
+  node "Среда выполнения Flutter" {
+    component "MyPet App\n(main.dart)" as App
+    database "SharedPreferences\n(pet_state.json)" as Storage
+  }
+  component "Локальные уведомления ОС" as Notif
+}
+
+node "GitHub" {
+  component "Репозиторий" as Repo
+  component "CI (flutter test / build)" as CI
+}
+
+node "Среда разработки" {
+  component "IntelliJ IDEA + PlantUML" as IDE
+}
+
+App --> Storage : читает/пишет
+App --> Notif : планирует
+Repo --> CI : триггер
+CI --> Repo : артефакт APK/IPA
+IDE --> Repo : git push
+@enduml
+```
+Диаграмма показывает узлы: устройство игрока (приложение + SharedPreferences + уведомления), GitHub (репозиторий + CI), среду разработки. Связи отражают чтение/запись данных, планирование уведомлений, триггер CI и артефакты сборки.
+
+---
+
+## 4. Решения
+
+| ID | Название | Статус |
+|---|---|---|
+| ADR-0001 | Flutter + Dart для кроссплатформенного мобильного клиента | accepted |
+| ADR-0002 | Локальное сохранение JSON в SharedPreferences | accepted |
+| ADR-0003 | Изоляция игровой логики в domain-слое | accepted |
+| ADR-0004 | Таймеры деградации шкал через Timer.periodic | accepted |
+| ADR-0005 | Экономика: цена улучшения ×1.15 за уровень | accepted |
+
+---
+
+## 5. Приложения
+
+- Системные требования: `srs/system-requirements.md`
+- Мокапы: `srs/img/mockup-*.png`
+- Трассировка требований: таблица в `srs/system-requirements.md`
+
