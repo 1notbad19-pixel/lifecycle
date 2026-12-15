@@ -1,0 +1,86 @@
+@startuml ClassDiagram
+title Диаграмма классов «MyPet»
+skinparam linetype ortho
+skinparam classAttributeIconSize 0
+hide empty members
+
+class Pet {
+  name: String
+  hunger: int
+  happiness: int
+  energy: int
+  health: int
+  coins: double
+  totalClicks: int
+  click(): double
+  tick(seconds: int): void
+  getClickPower(): double
+}
+
+class PetState {
+  <<enumeration>>
+  HEALTHY
+  HUNGRY
+  SLEEPING
+  SICK
+  DEAD
+}
+
+class PetService {
+  feed(food: Food): Result
+  play(): Result
+  sleep(): Result
+  heal(medicine: Medicine): Result
+}
+
+class EconomyService {
+  buyUpgrade(level: int): Result
+  getUpgradeCost(level: int): double
+}
+
+class GoldenPetService {
+  spawnProbability: double
+  maybeSpawn(): GoldenPet
+}
+
+class Food {
+  name: String
+  price: double
+  satiety: int
+}
+
+class Medicine {
+  name: String
+  price: double
+  healAmount: int
+}
+
+interface PetRepository {
+  save(pet: Pet): void
+  load(): Pet
+}
+
+class SharedPreferencesRepository {
+  save(pet: Pet): void
+  load(): Pet
+}
+
+' --- Связи ---
+
+' Композиция: чёрный ромб у Pet, без наконечника стрелки
+Pet *-- PetState
+
+' Ассоциации: сплошные линии с наконечником
+PetService --> Pet
+EconomyService --> Pet
+GoldenPetService --> Pet
+
+' Зависимости: пунктирные линии с наконечником
+PetService ..> Food
+PetService ..> Medicine
+PetService ..> PetRepository
+
+' Реализация интерфейса: пунктир + пустой треугольник
+SharedPreferencesRepository ..|> PetRepository
+
+@enduml

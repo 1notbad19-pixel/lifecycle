@@ -1,0 +1,27 @@
+@startuml DeploymentDiagram
+title Диаграмма развёртывания десктопного/мобильного приложения «MyPet»
+skinparam linetype ortho
+
+node "Рабочая станция / Устройство игрока" {
+  node "Среда выполнения Flutter" {
+    component "MyPet App\n(main.dart)" as App
+    database "SharedPreferences\n(pet_state.json)" as Storage
+  }
+  component "Локальные уведомления ОС" as Notif
+}
+
+node "GitHub" {
+  component "Репозиторий" as Repo
+  component "CI (flutter test / build)" as CI
+}
+
+node "Среда разработки" {
+  component "IntelliJ IDEA + PlantUML" as IDE
+}
+
+App --> Storage : читает/пишет
+App --> Notif : планирует
+Repo --> CI : триггер
+CI --> Repo : артефакт APK/IPA
+IDE --> Repo : git push
+@enduml

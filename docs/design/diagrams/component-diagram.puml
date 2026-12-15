@@ -1,0 +1,48 @@
+@startuml ComponentDiagram
+title Диаграмма компонентов и интерфейсных связей MyPet
+skinparam componentStyle uml2
+skinparam linetype ortho
+
+package "lib/presentation" {
+  [MainScreen]
+  [ShopScreen]
+  [StatsScreen]
+}
+
+package "lib/services" {
+  [GameTimer]
+  [SoundPlayer]
+  [NotificationService]
+}
+
+package "lib/domain" {
+  [Pet]
+  [PetService]
+  [EconomyService]
+  [GoldenPetService]
+}
+
+package "lib/data" {
+  [PetRepository]
+  [SharedPreferencesRepository]
+}
+
+' Вертикальные связи между слоями
+[MainScreen] --> [PetService] : вызывает
+[MainScreen] --> [GameTimer] : использует
+[ShopScreen] --> [EconomyService] : вызывает
+[StatsScreen] --> [Pet] : читает
+
+' Внутренние связи в domain
+[PetService] --> [Pet] : изменяет
+[EconomyService] --> [Pet] : изменяет
+[GoldenPetService] --> [Pet] : изменяет
+
+' Связь с данными
+[PetService] --> [PetRepository] : сохраняет
+[PetRepository] <|.. [SharedPreferencesRepository] : реализует
+
+' Сервисы (звук, таймер)
+[GameTimer] --> [Pet] : обновляет
+[SoundPlayer] --> [PetService] : озвучивает
+@enduml
