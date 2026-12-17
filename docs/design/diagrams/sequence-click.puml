@@ -16,8 +16,7 @@ Repo --> S : ok
 S --> UI : notifyListeners()
 UI --> P : обновление счётчика монет и шкал
 
+' Линия завершения сценария — чуть дальше, с крестом на конце
+P --> Repo : завершение сценария
 destroy Repo
-destroy Pet
-destroy S
-destroy UI
 @enduml
